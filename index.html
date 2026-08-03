@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public Service Agency</title>
+  
+  <!-- PWA App Setup -->
+  <meta name="theme-color" content="#facc15">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Public Service Agency">
+  
+  <script>
+    const manifestData = {
+      "name": "Public Service Agency",
+      "short_name": "PSA",
+      "start_url": ".",
+      "display": "standalone",
+      "background_color": "#fffbeb",
+      "theme_color": "#facc15",
+      "icons": [
+        { "src": "https://img.icons8.com/isometric/192/services.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "https://img.icons8.com/isometric/512/services.png", "sizes": "512x512", "type": "image/png" }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(blob);
+    document.head.appendChild(link);
+  </script>
+
+  <!-- Tailwind CSS & Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    body { font-family: 'Hind Siliguri', 'Poppins', sans-serif; background-color: #fcf8f2; color: #1e293b; }
+    .bright-gradient { background: linear-gradient(135deg, #facc15 0%, #f43f5e 50%, #e11d48 100%); }
+    .gold-card { background: #ffffff; border: 2px solid #fef08a; box-shadow: 0 10px 25px -5px rgba(234, 179, 8, 0.15); }
+    .card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 30px -10px rgba(225, 29, 72, 0.2); }
+    .chat-scroll { max-height: 380px; overflow-y: auto; }
+    
+    /* Auto Banner Animation */
+    .banner-slide { display: none; animation: fadeEffect 1s; }
+    @keyframes fadeEffect { from {opacity: 0.4;} to {opacity: 1;} }
+  </style>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+</head>
+<body class="pb-28">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md px-4 py-3 shadow-md border-b-2 border-yellow-400 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <img id="app-logo" src="https://img.icons8.com/isometric/96/services.png" class="w-12 h-12 rounded-full border-2 border-amber-500 shadow-md object-cover">
+      <div>
+        <h1 class="font-bold text-lg leading-none text-rose-600 tracking-wide">Public Service Agency</h1>
+        <span class="text-[11px] font-semibold text-amber-600" id="sub-title-text">সরকারি অনুমোদিত ফ্রি পোর্টাল</span>
+      </div>
+    </div>
+    
+    <div class="flex items-center space-x-2">
+      <!-- PWA Install Button -->
+      <button id="install-btn" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-lg animate-bounce flex items-center space-x-1">
+        <i class="fa-solid fa-download"></i> <span id="app-inst-text">App ডাউনলোড</span>
+      </button>
+
+      <!-- Language Toggle -->
+      <button onclick="toggleLanguage()" class="bg-amber-100 border border-amber-400 text-amber-900 text-xs px-2.5 py-1.5 rounded-lg font-bold shadow-sm">
+        <span id="lang-btn-text">English</span>
+      </button>
+
+      <!-- Admin Login -->
+      <button onclick="openAdminAuth()" class="bg-rose-600 hover:bg-rose-700 text-white p-2 rounded-lg text-xs shadow-md">
+        <i class="fa-solid fa-user-shield"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- REGISTRATION BANNER / USER STATUS -->
+  <div id="user-reg-bar" class="bg-yellow-100 border-b border-yellow-300 px-4 py-2 flex justify-between items-center text-xs">
+    <span id="user-status-text" class="font-semibold text-amber-900">স্বাগতম! কেনাবেচা ও কথা বলতে নিবন্ধন করুন:</span>
+    <button onclick="openRegisterModal()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1 rounded-md shadow-sm" id="reg-btn-text">
+      রেজিস্টার করুন
+    </button>
+  </div>
+
+  <!-- 3D ANIMATED HERO SLIDER (ROLLING BANNERS) -->
+  <section class="m-4 relative overflow-hidden rounded-2xl shadow-xl border-2 border-yellow-400">
+    <div id="banner-container" class="relative h-44 sm:h-56 w-full">
+      <div class="banner-slide relative h-full w-full">
+        <img src="https://images.unsplash.com/photo-1556742049-0a670f4a4591?auto=format&fit=crop&w=1000&q=80" class="w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 flex flex-col justify-end text-white">
+          <span class="bg-amber-500 text-black text-[10px] font-bold px-2 py-0.5 rounded w-max mb-1">PSA SPECIAL</span>
+          <h3 class="text-lg font-bold text-yellow-300">পুরো বিনামূল্যে যেকোনো বিজ্ঞাপন ও জব পোস্ট করুন!</h3>
+        </div>
+      </div>
+
+      <div class="banner-slide relative h-full w-full">
+        <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1000&q=80" class="w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 flex flex-col justify-end text-white">
+          <span class="bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded w-max mb-1">HIRING PORTAL</span>
+          <h3 class="text-lg font-bold text-rose-300">কোম্পানিতে সরাসরি চাকরির জন্য আবেদন করুন</h3>
+        </div>
+      </div>
+
+      <div class="banner-slide relative h-full w-full">
+        <img src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1000&q=80" class="w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4 flex flex-col justify-end text-white">
+          <span class="bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded w-max mb-1">LOCAL SERVICES</span>
+          <h3 class="text-lg font-bold text-emerald-300">২২ টি ক্যাটাগরিতে সরাসরি সেবা বুক করুন</h3>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTION BUTTONS -->
+  <div class="px-4 mb-6 flex justify-between space-x-3">
+    <button onclick="checkRegAndOpen('add-post-modal')" class="flex-1 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-900 font-bold py-3 px-2 rounded-xl shadow-md text-xs sm:text-sm flex items-center justify-center space-x-1 border border-yellow-300">
+      <i class="fa-solid fa-circle-plus text-base"></i> <span id="btn-post-ad">বিজ্ঞাপন দিন (Free)</span>
+    </button>
+    <button onclick="checkRegAndOpen('job-hiring-modal')" class="flex-1 bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white font-bold py-3 px-2 rounded-xl shadow-md text-xs sm:text-sm flex items-center justify-center space-x-1 border border-rose-400">
+      <i class="fa-solid fa-briefcase text-base"></i> <span id="btn-job-app">জব অ্যাপ্লাই করুন</span>
+    </button>
+  </div>
+
+  <!-- 22 CATEGORIES FILTER SCROLLER -->
+  <section class="px-4 mb-6">
+    <h3 class="text-sm font-bold text-gray-700 mb-2 flex items-center" id="cat-title"><i class="fa-solid fa-list-check text-rose-500 mr-2"></i> ২২ টি ক্যাটাগরি</h3>
+    <div class="flex space-x-2 overflow-x-auto pb-2 scrollbar-none" id="categories-container">
+      <!-- Dynamic Categories -->
+    </div>
+  </section>
+
+  <!-- POSTS GRID DISPLAY -->
+  <main class="px-4">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-base text-gray-800" id="recent-posts-title">সাম্প্রতিক বিজ্ঞাপনী পোস্ট সমূহ</h3>
+      <span class="text-[11px] bg-rose-100 text-rose-700 font-bold px-2 py-0.5 rounded-full border border-rose-300">Instant Live</span>
+    </div>
+    
+    <div id="posts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <p class="text-center text-gray-500 py-8 col-span-full">লোড হচ্ছে...</p>
+    </div>
+  </main>
+
+  <!-- FLOATING CHAT & COMPANY CALL BAR -->
+  <div class="fixed bottom-3 left-4 right-4 z-30 bg-white/95 backdrop-blur-md rounded-2xl p-3 flex justify-between items-center shadow-2xl border-2 border-yellow-400">
+    <div class="flex items-center space-x-2">
+      <span class="relative flex h-3 w-3">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+      </span>
+      <span class="text-xs font-bold text-gray-800" id="support-text">কোম্পানি হেল্পডেস্ক</span>
+    </div>
+    <div class="flex space-x-2">
+      <button onclick="checkRegAndOpenChat('PSA-GENERAL')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 shadow-md">
+        <i class="fa-solid fa-comments"></i> <span id="chat-btn-label">ডাইরেক্ট চ্যাট</span>
+      </button>
+      <a href="tel:9609546435" class="bg-amber-500 hover:bg-amber-600 text-slate-900 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1 shadow-md">
+        <i class="fa-solid fa-phone"></i> <span id="call-btn-label">কল করুন</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTRATION -->
+  <div id="reg-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-6 relative border-2 border-yellow-400 shadow-2xl">
+      <button onclick="hideSection('reg-modal')" class="absolute top-3 right-4 text-gray-400 text-xl">&times;</button>
+      <h3 class="text-lg font-bold text-rose-600 mb-2">ইউজার রেজিস্ট্রেশন</h3>
+      <p class="text-xs text-gray-500 mb-4">পোস্ট দেওয়া এবং চ্যাট করতে নাম ও ফোন নম্বর দিন:</p>
+      
+      <form onsubmit="saveUserReg(event)">
+        <input type="text" id="reg-name" placeholder="আপনার পুরো নাম" required class="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm mb-3 focus:outline-none focus:border-amber-500">
+        <input type="tel" id="reg-phone" placeholder="ফোন নম্বর" required class="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm mb-4 focus:outline-none focus:border-amber-500">
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-xl text-sm shadow-md">রেজিস্ট্রেশন সম্পূর্ণ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD POST (DIRECT FILE UPLOAD WITH COMPRESSION) -->
+  <div id="add-post-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl p-6 relative max-h-[90vh] overflow-y-auto border-2 border-amber-400">
+      <button onclick="hideSection('add-post-modal')" class="absolute top-4 right-4 text-gray-500 text-xl">&times;</button>
+      <h3 class="text-lg font-bold mb-4 text-rose-600">নতুন ফ্রি পোস্ট / বিজ্ঞাপন যোগ করুন</h3>
+      
+      <form id="post-form" onsubmit="submitPost(event)">
+        <input type="text" id="post-title" placeholder="বিজ্ঞাপনের নাম / প্রোডাক্টের শিরোনাম" required class="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm mb-3">
+        
+        <select id="post-category" required class="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm mb-3">
+          <!-- Dynamically Generated -->
+        </select>
+        
+        <textarea id="post-desc" placeholder="বিস্তারিত বিবরণ, দাম ও সার্ভিস ইনফরমেশন লিখুন..." rows="3" required class="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm mb-3"></textarea>
+        
+        <input type="url" id="post-map" placeholder="গুগল ম্যাপ লোকেশন লিংক (ম্যাপ লিংক থাকলে দিন)" class="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm mb-3">
+        
+        <!-- DIRECT FILE UPLOAD -->
+        <label class="block text-xs font-bold text-gray-700 mb-1">গ্যালারি থেকে ফটো নির্বাচন করুন (ডাইরেক্ট আপলোড):</label>
+        <input type="file" id="post-file-input" accept="image/*" required class="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200 mb-4">
+        
+        <button type="submit" id="post-submit-btn" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl text-sm shadow-md">পোস্ট সাবমিট করুন (Instant Live)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: JOB APPLICATION -->
+  <div id="job-hiring-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl p-6 relative max-h-[90vh] overflow-y-auto border-2 border-rose-400">
+      <button onclick="hideSection('job-hiring-modal')" class="absolute top-4 right-4 text-gray-500 text-xl">&times;</button>
+      <h3 class="text-lg font-bold mb-4 text-amber-600">কোম্পানি জব অ্যাপ্লিকেশন ফর্ম (Hiring)</h3>
+      <form id="hiring-form" onsubmit="submitJobApp(event)">
+        <input type="text" id="job-name" placeholder="আপনার পুরো নাম" required class="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm mb-3">
+        <input type="tel" id="job-phone" placeholder="মোবাইল নম্বর" required class="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm mb-3">
+        <textarea id="job-exp" placeholder="কাজের কি অভিজ্ঞতা আছে লিখুন..." rows="3" required class="w-full bg-gray-50 border border-gray-300 rounded-xl p-3 text-sm mb-3"></textarea>
+        
+        <label class="block text-xs font-bold text-gray-700 mb-1">আপনার CV / ডকুমেন্টের ছবি আপলোড করুন:</label>
+        <input type="file" id="job-file-input" accept="image/*" required class="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-rose-100 file:text-rose-800 hover:file:bg-rose-200 mb-4">
+        
+        <button type="submit" id="job-submit-btn" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-xl text-sm shadow-md">আবেদন জমা দিন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LIVE CHAT -->
+  <div id="chat-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 relative flex flex-col h-[500px] border-2 border-yellow-400 shadow-2xl">
+      <button onclick="hideSection('chat-modal')" class="absolute top-3 right-4 text-gray-500 text-xl">&times;</button>
+      <div class="border-b pb-2 mb-3">
+        <h4 class="font-bold text-rose-600" id="chat-title-header">লাইভ চ্যাট হেল্পডেস্ক</h4>
+        <span class="text-[11px] text-gray-500" id="chat-ad-code-display">Code: PSA-GENERAL</span>
+      </div>
+      
+      <div id="chat-messages" class="chat-scroll flex-1 space-y-3 mb-3 pr-2 bg-gray-50 p-3 rounded-xl">
+        <!-- Live Chat Messages -->
+      </div>
+
+      <div class="flex space-x-2">
+        <input type="text" id="chat-input" placeholder="মেসেজ লিখুন..." class="flex-1 bg-white border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+        <button onclick="sendChatMessage()" class="bg-rose-600 text-white px-4 py-2 rounded-xl text-sm font-bold"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN DASHBOARD (CHATS LIST & NOTIFICATIONS) -->
+  <div id="admin-modal" class="fixed inset-0 bg-black/85 z-50 hidden p-4 overflow-y-auto">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl p-6 relative border-4 border-amber-400 shadow-2xl">
+      <button onclick="hideSection('admin-modal')" class="absolute top-4 right-4 text-gray-500 text-xl">&times;</button>
+      <h2 class="text-xl font-bold text-rose-600 mb-4 flex items-center"><i class="fa-solid fa-user-shield mr-2"></i> অ্যাডমিন কন্ট্রোল প্যানেল</h2>
+
+      <!-- Admin Logo Upload Section -->
+      <div class="bg-amber-50 p-4 rounded-xl border border-amber-300 mb-6">
+        <h4 class="text-xs font-bold text-amber-900 mb-2">ওয়েবসাইট ও অ্যাপের নতুন লোগো আপলোড করুন:</h4>
+        <div class="flex items-center space-x-2">
+          <input type="file" id="admin-logo-file" accept="image/*" class="text-xs text-gray-600">
+          <button onclick="uploadNewLogo()" id="logo-up-btn" class="bg-rose-600 text-white text-xs px-4 py-2 rounded-lg font-bold">আপলোড লোগো</button>
+        </div>
+      </div>
+
+      <!-- Admin Tabs -->
+      <div class="flex space-x-4 border-b border-gray-200 mb-4">
+        <button onclick="showAdminTab('chats')" id="tab-btn-chats" class="pb-2 font-bold text-sm border-b-2 border-rose-600 text-rose-600 relative">
+          কাস্টমার চ্যাট লিস্ট
+          <span id="admin-chat-badge" class="hidden bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full ml-1 animate-pulse">0</span>
+        </button>
+        <button onclick="showAdminTab('posts')" id="tab-btn-posts" class="pb-2 font-bold text-sm text-gray-500">সকল পোস্ট (ডিলিট)</button>
+        <button onclick="showAdminTab('apps')" id="tab-btn-apps" class="pb-2 font-bold text-sm text-gray-500">চাকরির আবেদনপত্র</button>
+      </div>
+
+      <!-- Tab 1: Customer Chat Rooms List -->
+      <div id="admin-chats-tab" class="space-y-3">
+        <div id="admin-chats-list" class="divide-y divide-gray-100">
+          <p class="text-xs text-gray-400 py-4 text-center">কোনো চ্যাট হিস্ট্রি পাওয়া যায়নি</p>
+        </div>
+      </div>
+
+      <!-- Tab 2: Manage Posts (Delete Option) -->
+      <div id="admin-posts-tab" class="space-y-3 hidden">
+        <div id="admin-posts-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Tab 3: Job Applications -->
+      <div id="admin-apps-tab" class="space-y-3 hidden">
+        <div id="admin-apps-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC & FIREBASE -->
+  <script>
+    // 1. FIREBASE CONFIGURATION
+    const firebaseConfig = {
+      apiKey: "AIzaSyDb6B5ApA4W-wwk9tuoyl2rBkxpUideN2s",
+      authDomain: "business-mart-ce95b.firebaseapp.com",
+      databaseURL: "https://business-mart-ce95b-default-rtdb.firebaseio.com",
+      projectId: "business-mart-ce95b",
+      storageBucket: "business-mart-ce95b.firebasestorage.app",
+      messagingSenderId: "170861890839",
+      appId: "1:170861890839:web:a4b5f76880e451f4533b52",
+      measurementId: "G-MPWRDJSKY0"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // 2. CATEGORIES
+    const categories = [
+      "Room Rent", "Maid / Cook", "Caretaker", "Security Guard", "Driver", 
+      "Personal Assistant", "Shop & Hotel", "Tourism Helper", "Car Booking", 
+      "Nurse / Attendant", "Property Buy/Sell", "Office Jobs", "Industrial Labor", 
+      "General Jobs", "Mason / Construction", "Electrician / Plumber", "Teacher / Tutor", 
+      "Delivery Boy", "Mechanic", "Event Worker", "Agriculture", "Other Services"
+    ];
+
+    let currentLang = 'bn';
+    let currentUser = JSON.parse(localStorage.getItem('psa_user')) || null;
+    let activeChatSession = null;
+    let activeChatAdCode = 'PSA-GENERAL';
+
+    // 3. INITIALIZE PAGE
+    window.onload = function() {
+      renderCategories();
+      listenToPosts();
+      setupBanners();
+      setupPWA();
+      listenToLogo();
+      checkUserStatus();
+    };
+
+    function checkUserStatus() {
+      if (currentUser) {
+        document.getElementById('user-status-text').innerText = `স্বাগতম, ${currentUser.name} (${currentUser.phone})`;
+        document.getElementById('reg-btn-text').innerText = 'প্রোফাইল';
+      }
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categories-container');
+      const select = document.getElementById('post-category');
+      container.innerHTML = ''; select.innerHTML = '';
+
+      categories.forEach(cat => {
+        container.innerHTML += `
+          <button onclick="filterCategory('${cat}')" class="bg-white hover:bg-amber-400 text-gray-800 font-semibold px-3 py-1.5 rounded-xl text-xs whitespace-nowrap border border-yellow-300 shadow-sm transition">
+            # ${cat}
+          </button>`;
+        select.innerHTML += `<option value="${cat}">${cat}</option>`;
+      });
+    }
+
+    // 4. INSTANT IMAGE COMPRESSION FUNCTION (MB to KB Conversion)
+    function compressAndGetBase64(file, maxWidth = 800, quality = 0.6) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = event => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            
+            // Returns compressed base64 image string in small KB size
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = error => reject(error);
+        };
+      });
+    }
+
+    // 5. REALTIME POSTS LISTENER
+    function listenToPosts() {
+      db.ref('posts').on('value', snapshot => {
+        const grid = document.getElementById('posts-grid');
+        const adminGrid = document.getElementById('admin-posts-list');
+        grid.innerHTML = ''; adminGrid.innerHTML = '';
+
+        if (!snapshot.exists()) {
+          grid.innerHTML = '<p class="text-center text-gray-500 py-8 col-span-full">কোনো পোস্ট নেই। প্রথম বিজ্ঞাপনটি আপনি তৈরি করুন!</p>';
+          return;
+        }
+
+        snapshot.forEach(snap => {
+          const post = snap.val();
+          const key = snap.key;
+
+          grid.innerHTML += `
+            <div class="gold-card rounded-2xl p-4 card-hover flex flex-col justify-between">
+              <div>
+                <div class="relative mb-3">
+                  <img src="${post.image}" class="w-full h-48 object-cover rounded-xl border border-yellow-200">
+                  <span class="absolute top-2 right-2 bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">#${post.adCode}</span>
+                </div>
+                <span class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">${post.category}</span>
+                <h4 class="font-bold text-base text-gray-800 mt-1">${post.title}</h4>
+                <p class="text-xs text-gray-600 mt-2 line-clamp-3">${post.description}</p>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-amber-100 flex items-center justify-between">
+                ${post.mapUrl ? `
+                  <a href="${post.mapUrl}" target="_blank" class="text-xs text-emerald-600 font-bold hover:underline flex items-center">
+                    <i class="fa-solid fa-location-dot mr-1"></i> Google Map
+                  </a>` : '<span></span>'}
+                
+                <button onclick="checkRegAndOpenChat('${post.adCode}')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center space-x-1 shadow">
+                  <i class="fa-solid fa-comments"></i> <span>চ্যাট করুন</span>
+                </button>
+              </div>
+            </div>`;
+
+          adminGrid.innerHTML += `
+            <div class="bg-gray-50 p-3 rounded-xl flex items-center justify-between border border-gray-200">
+              <div class="flex items-center space-x-3">
+                <img src="${post.image}" class="w-12 h-12 rounded-lg object-cover">
+                <div>
+                  <h5 class="font-bold text-xs text-gray-800">#${post.adCode} - ${post.title}</h5>
+                  <p class="text-[10px] text-gray-500">পোস্টকারী: ${post.userName} (${post.userPhone})</p>
+                </div>
+              </div>
+              <button onclick="deletePost('${key}')" class="bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow">
+                <i class="fa-solid fa-trash"></i> ডিলিট
+              </button>
+            </div>`;
+        });
+      });
+    }
+
+    // 6. SUBMIT POST (WITH IMAGE COMPRESSION & INSTANT LIVE)
+    async function submitPost(e) {
+      e.preventDefault();
+      if (!currentUser) { openRegisterModal(); return; }
+
+      const fileInput = document.getElementById('post-file-input');
+      const submitBtn = document.getElementById('post-submit-btn');
+      
+      if (!fileInput.files[0]) return alert('ছবি সিলেক্ট করুন');
+      
+      submitBtn.innerText = "কমপ্রেস ও আপলোড হচ্ছে...";
+      submitBtn.disabled = true;
+
+      try {
+        const compressedImageBase64 = await compressAndGetBase64(fileInput.files[0]);
+        const adCode = 'PSA-' + Math.floor(1000 + Math.random() * 9000);
+
+        const postData = {
+          adCode: adCode,
+          title: document.getElementById('post-title').value,
+          category: document.getElementById('post-category').value,
+          description: document.getElementById('post-desc').value,
+          mapUrl: document.getElementById('post-map').value,
+          image: compressedImageBase64,
+          userName: currentUser.name,
+          userPhone: currentUser.phone,
+          timestamp: Date.now()
+        };
+
+        await db.ref('posts').push(postData);
+        alert('পোস্ট সফলভাবে ইনস্ট্যান্ট সাবমিট হয়েছে! Ad Code: #' + adCode);
+        hideSection('add-post-modal');
+        document.getElementById('post-form').reset();
+      } catch (err) {
+        alert('ত্রুটি হয়েছে: ' + err.message);
+      } finally {
+        submitBtn.innerText = "পোস্ট সাবমিট করুন (Instant Live)";
+        submitBtn.disabled = false;
+      }
+    }
+
+    // 7. SUBMIT JOB APPLICATION
+    async function submitJobApp(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById('job-file-input');
+      const submitBtn = document.getElementById('job-submit-btn');
+      
+      if (!fileInput.files[0]) return alert('ডকুমেন্ট এর ছবি আপলোড করুন');
+
+      submitBtn.innerText = "জমা হচ্ছে...";
+      submitBtn.disabled = true;
+
+      try {
+        const compressedDoc = await compressAndGetBase64(fileInput.files[0]);
+        const appData = {
+          name: document.getElementById('job-name').value,
+          phone: document.getElementById('job-phone').value,
+          experience: document.getElementById('job-exp').value,
+          docImage: compressedDoc,
+          timestamp: Date.now()
+        };
+
+        await db.ref('job_applications').push(appData);
+        alert('আবেদন জমা হয়েছে! কোম্পানি সমর্থন টিম অতিশিঘ্র কল করবে।');
+        hideSection('job-hiring-modal');
+        document.getElementById('hiring-form').reset();
+      } catch(err) {
+        alert('সমস্যা হয়েছে: ' + err.message);
+      } finally {
+        submitBtn.innerText = "আবেদন জমা দিন";
+        submitBtn.disabled = false;
+      }
+    }
+
+    // 8. CHAT & ADMIN NOTIFICATION SYSTEM
+    function checkRegAndOpenChat(code) {
+      if (!currentUser) { openRegisterModal(); return; }
+      activeChatSession = currentUser.phone;
+      activeChatAdCode = code;
+      document.getElementById('chat-ad-code-display').innerText = 'Ad Code: #' + code;
+      showSection('chat-modal');
+      listenToChatMessages(activeChatSession);
+    }
+
+    function listenToChatMessages(sessionId) {
+      const box = document.getElementById('chat-messages');
+      db.ref('chats/' + sessionId + '/messages').on('value', snapshot => {
+        box.innerHTML = '';
+        if (snapshot.exists()) {
+          snapshot.forEach(snap => {
+            const msg = snap.val();
+            const isMe = msg.sender === 'user';
+            box.innerHTML += `
+              <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+                <span class="text-[9px] text-gray-400 mb-0.5">#${msg.adCode || ''}</span>
+                <div class="${isMe ? 'bg-amber-500 text-slate-900 font-semibold' : 'bg-rose-600 text-white font-semibold'} text-xs px-3 py-2 rounded-2xl max-w-[80%] shadow">
+                  ${msg.text}
+                </div>
+              </div>`;
+          });
+          box.scrollTop = box.scrollHeight;
+        }
+      });
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById('chat-input');
+      if (!input.value.trim() || !activeChatSession) return;
+
+      const msgData = {
+        sender: 'user',
+        text: input.value,
+        adCode: activeChatAdCode,
+        timestamp: Date.now()
+      };
+
+      db.ref('chats/' + activeChatSession + '/messages').push(msgData);
+      db.ref('chats/' + activeChatSession + '/userInfo').set({
+        name: currentUser.name,
+        phone: currentUser.phone,
+        lastMsg: input.value,
+        timestamp: Date.now(),
+        unread: true
+      });
+
+      input.value = '';
+    }
+
+    // 9. ADMIN PANEL LOGIC (PASSSWORD: 787648255)
+    function openAdminAuth() {
+      const pass = prompt("অ্যাডমিন গোপন সিকিউরিটি পাসওয়ার্ড লিখুন:");
+      if (pass === "787648255") {
+        showSection('admin-modal');
+        loadAdminChatsList();
+        loadAdminJobApps();
+      } else if (pass !== null) {
+        alert("ভুল পাসওয়ার্ড!");
+      }
+    }
+
+    function loadAdminChatsList() {
+      db.ref('chats').on('value', snapshot => {
+        const list = document.getElementById('admin-chats-list');
+        const badge = document.getElementById('admin-chat-badge');
+        list.innerHTML = '';
+        let unreadCount = 0;
+
+        if (snapshot.exists()) {
+          snapshot.forEach(snap => {
+            const chatObj = snap.val();
+            const userInfo = chatObj.userInfo;
+            const chatKey = snap.key;
+
+            if (userInfo) {
+              if (userInfo.unread) unreadCount++;
+              list.innerHTML += `
+                <div class="p-3 flex items-center justify-between hover:bg-amber-50 rounded-xl cursor-pointer" onclick="openAdminChatWithUser('${chatKey}', '${userInfo.name}')">
+                  <div>
+                    <h5 class="font-bold text-xs text-gray-800">${userInfo.name} (${userInfo.phone})</h5>
+                    <p class="text-[11px] text-gray-500 line-clamp-1">${userInfo.lastMsg || 'নতুন মেসেজ'}</p>
+                  </div>
+                  <span class="bg-rose-600 text-white text-[10px] px-2 py-1 rounded-full font-bold">চ্যাট খুলুন</span>
+                </div>`;
+            }
+          });
+        }
+
+        if (unreadCount > 0) {
+          badge.innerText = unreadCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      });
+    }
+
+    function openAdminChatWithUser(userPhoneKey, userName) {
+      db.ref('chats/' + userPhoneKey + '/userInfo/unread').set(false);
+      activeChatSession = userPhoneKey;
+      document.getElementById('chat-title-header').innerText = 'চ্যাট সাপোর্ট: ' + userName;
+      showSection('chat-modal');
+      listenToChatMessages(userPhoneKey);
+    }
+
+    async function uploadNewLogo() {
+      const input = document.getElementById('admin-logo-file');
+      const btn = document.getElementById('logo-up-btn');
+      if (!input.files[0]) return alert('ফটো বাছুন');
+
+      btn.innerText = "আপলোড হচ্ছে...";
+      const compressedLogo = await compressAndGetBase64(input.files[0], 300);
+      db.ref('settings/logo').set(compressedLogo);
+      alert('নতুন লোগো ওয়েবসাইটে সেভ হয়েছে!');
+      btn.innerText = "আপলোড লোগো";
+    }
+
+    function listenToLogo() {
+      db.ref('settings/logo').on('value', snap => {
+        if (snap.exists()) {
+          document.getElementById('app-logo').src = snap.val();
+        }
+      });
+    }
+
+    function deletePost(key) {
+      if (confirm("আপনি কি নিশ্চিত এই পোস্টটি ডিলিট করতে চান?")) {
+        db.ref('posts/' + key).remove();
+      }
+    }
+
+    function loadAdminJobApps() {
+      db.ref('job_applications').on('value', snapshot => {
+        const list = document.getElementById('admin-apps-list');
+        list.innerHTML = '';
+        if (snapshot.exists()) {
+          snapshot.forEach(snap => {
+            const app = snap.val();
+            list.innerHTML += `
+              <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
+                <h5 class="font-bold text-xs text-rose-600">${app.name} (${app.phone})</h5>
+                <p class="text-xs text-gray-700 my-1">অভিজ্ঞতা: ${app.experience}</p>
+                <img src="${app.docImage}" class="w-32 h-20 object-cover rounded border">
+              </div>`;
+          });
+        }
+      });
+    }
+
+    function showAdminTab(tab) {
+      document.getElementById('admin-chats-tab').classList.add('hidden');
+      document.getElementById('admin-posts-tab').classList.add('hidden');
+      document.getElementById('admin-apps-tab').classList.add('hidden');
+      
+      if (tab === 'chats') document.getElementById('admin-chats-tab').classList.remove('hidden');
+      if (tab === 'posts') document.getElementById('admin-posts-tab').classList.remove('hidden');
+      if (tab === 'apps') document.getElementById('admin-apps-tab').classList.remove('hidden');
+    }
+
+    // 10. USER REGISTRATION SAVING
+    function openRegisterModal() { showSection('reg-modal'); }
+    function saveUserReg(e) {
+      e.preventDefault();
+      currentUser = {
+        name: document.getElementById('reg-name').value,
+        phone: document.getElementById('reg-phone').value
+      };
+      localStorage.setItem('psa_user', JSON.stringify(currentUser));
+      checkUserStatus();
+      hideSection('reg-modal');
+      alert('রেজিস্ট্রেশন সফল হয়েছে!');
+    }
+
+    function checkRegAndOpen(modalId) {
+      if (!currentUser) { openRegisterModal(); } 
+      else { showSection(modalId); }
+    }
+
+    // 11. ROLLING BANNERS AUTOMATION
+    let bannerIndex = 0;
+    function setupBanners() {
+      const slides = document.getElementsByClassName("banner-slide");
+      for (let i = 0; i < slides.length; i++) slides[i].style.display = "none";
+      bannerIndex++;
+      if (bannerIndex > slides.length) bannerIndex = 1;
+      if (slides[bannerIndex - 1]) slides[bannerIndex - 1].style.display = "block";
+      setTimeout(setupBanners, 3500); // Rolls every 3.5 seconds
+    }
+
+    // 12. PWA SETUP
+    let deferredPrompt;
+    function setupPWA() {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('install-btn').classList.remove('hidden');
+      });
+
+      document.getElementById('install-btn').addEventListener('click', () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+        }
+      });
+    }
+
+    // 13. LANGUAGE TRANSLATOR (বাংলা ⇄ ENGLISH)
+    function toggleLanguage() {
+      currentLang = currentLang === 'bn' ? 'en' : 'bn';
+      const isBn = currentLang === 'bn';
+
+      document.getElementById('lang-btn-text').innerText = isBn ? 'English' : 'বাংলা';
+      document.getElementById('sub-title-text').innerText = isBn ? 'সরকারি অনুমোদিত ফ্রি পোর্টাল' : 'Govt Approved Free Portal';
+      document.getElementById('app-inst-text').innerText = isBn ? 'App ডাউনলোড' : 'Install App';
+      document.getElementById('reg-btn-text').innerText = isBn ? 'রেজিস্টার করুন' : 'Register';
+      document.getElementById('cat-title').innerText = isBn ? '২২ টি ক্যাটাগরি' : '22 Categories';
+      document.getElementById('recent-posts-title').innerText = isBn ? 'সাম্প্রতিক বিজ্ঞাপনী পোস্ট সমূহ' : 'Recent Advertisements';
+      document.getElementById('btn-post-ad').innerText = isBn ? 'বিজ্ঞাপন দিন (Free)' : 'Post Ad (Free)';
+      document.getElementById('btn-job-app').innerText = isBn ? 'জব অ্যাপ্লাই করুন' : 'Apply for Jobs';
+      document.getElementById('support-text').innerText = isBn ? 'কোম্পানি হেল্পডেস্ক' : 'Company Helpdesk';
+      document.getElementById('chat-btn-label').innerText = isBn ? 'ডাইরেক্ট চ্যাট' : 'Direct Chat';
+      document.getElementById('call-btn-label').innerText = isBn ? 'কল করুন' : 'Call Now';
+    }
+
+    function showSection(id) { document.getElementById(id).classList.remove('hidden'); }
+    function hideSection(id) { document.getElementById(id).classList.add('hidden'); }
+  </script>
+</body>
+</html>
